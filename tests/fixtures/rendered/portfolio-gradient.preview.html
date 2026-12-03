@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Título &quot;principal&quot;</title>
+  <style>
+    :root {
+      --accent: #a3e635;
+      --bg: #090d16;
+      --page-background: linear-gradient(45deg, rgba(0, 0, 0, 0.6), rgba(255, 255, 255, 0.6)), #090d16;
+      --card: #111827;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(255, 255, 255, 0.12);
+      --page-padding: 36px 26px 72px;
+      --container-width: 1120px;
+      --section-gap: 24px;
+      --card-padding: 30px;
+      --hero-padding: 48px 40px;
+      --card-radius: 18px;
+      --button-radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background:var(--page-background); background-attachment:fixed; color:var(--text); line-height:1.65; padding:var(--page-padding); }
+    .container { max-width:var(--container-width); margin:0 auto; }
+    .container:fullscreen { width:100%; max-width:none; height:100vh; overflow-y:auto; padding:var(--page-padding); background:var(--page-background); }
+    .nav { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:20px; margin-bottom:28px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+    .brand { font-weight:800; font-size:1.05rem; }
+    .brand span { color:var(--accent); }
+    .hero { background:var(--card); border:1px solid var(--border); border-radius:var(--card-radius); padding:var(--hero-padding); margin-bottom:32px; }
+    .template-editorial .hero { border-radius:0 var(--card-radius) var(--card-radius) 0; border-left:4px solid var(--accent); }
+    .template-portfolio .hero { background:linear-gradient(135deg,var(--card),color-mix(in srgb,var(--accent) 12%,var(--card))); }
+    .pill { display:inline-block; font-family:monospace; font-size:.76rem; font-weight:700; text-transform:uppercase; color:var(--accent); margin-bottom:10px; }
+    h1 { font-size:clamp(2rem,4.5vw,3rem); line-height:1.15; margin-bottom:14px; }
+    .lead { font-size:1.08rem; color:var(--muted); max-width:72ch; margin-bottom:12px; }
+    .desc { font-size:.95rem; color:var(--muted); max-width:72ch; margin-bottom:20px; }
+    .cta-btn { display:inline-block; background:var(--accent); color:#090d16; font-weight:700; text-decoration:none; padding:11px 20px; border-radius:var(--button-radius); font-size:.95rem; }
+    .fullscreen-toggle { border:1px solid var(--border); border-radius:var(--button-radius); padding:8px 12px; background:var(--card); color:var(--text); font:inherit; cursor:pointer; }
+    .fullscreen-toggle:hover { border-color:var(--accent); }
+    .media-box { margin-top:24px; }
+    .media-box img, .media-box video, .media-box iframe { width:100%; max-height:420px; object-fit:cover; border-radius:var(--card-radius); border:1px solid var(--border); }
+    .media-box iframe { height:350px; }
+    .sections-head { margin-bottom:16px; }
+    .sections-head h2 { font-size:1.3rem; }
+    .section-card { background:var(--card); border:1px solid var(--border); border-radius:var(--card-radius); padding:var(--card-padding); }
+    .section-card h3 { font-size:1.12rem; margin-bottom:8px; }
+    .section-card p { color:var(--muted); font-size:.94rem; }
+    .portfolio-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:var(--section-gap); } .portfolio-grid .section-card { min-height:190px; }
+    @media (max-width:600px) { .hero { padding:26px 20px; } .container:fullscreen { padding:18px 14px 40px; } }
+  </style>
+</head>
+<body>
+  <div class="container template-portfolio">
+    <header class="nav">
+      <div class="brand">Demo <span>//</span> Portafolio de proyectos</div>
+      <span class="pill">Landing Moderna</span>
+      <button class="fullscreen-toggle" type="button" aria-pressed="false">Pantalla completa</button>
+    </header>
+    <main>
+      <section class="hero">
+        <span class="pill">Portafolio de proyectos</span>
+        <h1>Título &quot;principal&quot;</h1>
+        <p class="lead">Subtítulo</p>
+        <p class="desc">Descripción &lt;b&gt;con&lt;/b&gt; &amp; especiales</p>
+        <a class="cta-btn" href="#secciones">Ver más</a>
+        
+      </section>
+      <section id="secciones">
+        <div class="sections-head"><h2>Proyectos y servicios</h2></div>
+        <div class="portfolio-grid"><article class="section-card"><span class="pill">Proyecto 01</span><h3>Nombre del proyecto</h3><p>Describe el reto, tu contribución y el resultado.</p></article><article class="section-card"><span class="pill">Proyecto 02</span><h3>Otro caso de estudio</h3><p>Resume el enfoque y el impacto de este trabajo.</p></article><article class="section-card"><span class="pill">Servicio</span><h3>En qué puedo ayudar</h3><p>Explica cómo puedes colaborar en nuevos proyectos.</p></article></div>
+      </section>
+    </main>
+  </div>
+  <script>
+    (function() {
+      const root = document.querySelector(".container");
+      const button = document.querySelector(".fullscreen-toggle");
+      if (!root || !button) return;
+      function syncFullscreenState() {
+        const active = document.fullscreenElement === root;
+        button.textContent = active ? "Salir de pantalla completa" : "Pantalla completa";
+        button.setAttribute("aria-pressed", String(active));
+      }
+      button.addEventListener("click", async function() {
+        try {
+          if (document.fullscreenElement === root) await document.exitFullscreen();
+          else await root.requestFullscreen();
+        } catch (error) {
+          console.error("No se pudo cambiar el modo de pantalla completa.", error);
+        }
+      });
+      document.addEventListener("fullscreenchange", syncFullscreenState);
+      document.addEventListener("keydown", function(event) {
+        if (event.key === "Escape" && document.fullscreenElement === root) {
+          document.exitFullscreen().catch(function(error) {
+            console.error("No se pudo salir de pantalla completa.", error);
+          });
+        }
+      });
+      syncFullscreenState();
+    })();
+  </script>
+  
+</body>
+</html>

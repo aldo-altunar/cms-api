@@ -1,0 +1,48 @@
+DEFAULT_LANDING_CONFIG = {
+    "heroBadge": "ESTUDIANTE ITIID · DISPONIBLE PARA PROYECTOS",
+    "heroTitle": "Ingeniero Frontend & Especialista en UX/UI.",
+    "heroSubtitle": "Hola, soy Aldo Cruz Altunar. Desarrollo aplicaciones web de alto rendimiento combinando código limpio (Next.js / React) con psicología de usuario, arquitectura desacoplada y accesibilidad.",
+    "ctaText": "Explorar Dev-Blog ->",
+    "ctaHref": "/blog",
+    "secondaryCtaText": "Contactar",
+    "secondaryCtaHref": "#contacto",
+    "aboutEyebrow": "01 / SOBRE MÍ",
+    "aboutHeading": "Forma + Función: Código que entiende a las personas",
+    "aboutItems": [
+        {
+            "id": 1,
+            "title": "Ingeniería de Software",
+            "body": "Enfoque en arquitecturas modulares tipo Jamstack, separación de responsabilidades y APIs RESTful conectadas a bases de datos relacionales como PostgreSQL.",
+        },
+        {
+            "id": 2,
+            "title": "Psicología Cognitiva & UX",
+            "body": "Diseño interfaces basadas en leyes de usabilidad (Ley de Fitts, memoria espacial y gratificación instantanea) para reducir la carga cognitiva del usuario final.",
+        },
+    ],
+    "stackEyebrow": "02 / STACK TÉCNICO",
+    "stackHeading": "Competencias y Tecnologías",
+    "stackItems": [
+        {
+            "id": 1,
+            "title": "Frontend & Diseño de Interfaces",
+            "body": "Maquetación semántica, diseno responsivo y prototipado de alta fidelidad.",
+            "techs": ["Next.js", "React", "CSS3 Modular", "Figma"],
+        },
+        {
+            "id": 2,
+            "title": "Backend, APIs & Datos",
+            "body": "Construcción de servicios REST, persistencia de datos y arquitectura desacoplada.",
+            "techs": ["Python", "FastAPI", "PostgreSQL", "Jamstack"],
+        },
+    ],
+    "blogEyebrow": "03 / PUBLICACIONES TÉCNICAS",
+    "blogCardTitle": "Casos de Estudio & Dev-Blog",
+    "blogCardBody": "Lee mis artículos técnicos sobre arquitectura web, leyes de UX y desarrollo full-stack.",
+    "blogCardCta": "Ir al Dev-Blog ->",
+    "contactEyebrow": "04 / CONTACTO",
+    "contactHeading": "Construyamos algo juntos",
+    "contactBody": "¿Tienes un proyecto web o buscas colaborar en desarrollo frontend y arquitectura UX? Escríbeme directamente.",
+    "contactCtaText": "Enviar Correo Electrónico",
+    "contactHref": "mailto:contacto@aldoaltunar.dev",
+}
