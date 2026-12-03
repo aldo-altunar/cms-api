@@ -1,0 +1,1546 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DevBlog CMS API",
+    "version": "3.0.0"
+  },
+  "paths": {
+    "/api/posts": {
+      "get": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Read Posts",
+        "operationId": "read_posts_api_posts_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PostResponse"
+                  },
+                  "title": "Response Read Posts Api Posts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Create Post",
+        "operationId": "create_post_api_posts_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/posts/{post_id}": {
+      "get": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Read Post",
+        "operationId": "read_post_api_posts__post_id__get",
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Update Post",
+        "operationId": "update_post_api_posts__post_id__put",
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Posts"
+        ],
+        "summary": "Delete Post",
+        "operationId": "delete_post_api_posts__post_id__delete",
+        "parameters": [
+          {
+            "name": "post_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Post Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sites/templates": {
+      "get": {
+        "tags": [
+          "Sites & Static Generator"
+        ],
+        "summary": "List Site Templates",
+        "operationId": "list_site_templates_api_sites_templates_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SiteTemplateCatalogItem"
+                  },
+                  "type": "array",
+                  "title": "Response List Site Templates Api Sites Templates Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sites": {
+      "get": {
+        "tags": [
+          "Sites & Static Generator"
+        ],
+        "summary": "List Sites",
+        "operationId": "list_sites_api_sites_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SiteTemplateResponse"
+                  },
+                  "title": "Response List Sites Api Sites Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Sites & Static Generator"
+        ],
+        "summary": "Create Site",
+        "operationId": "create_site_api_sites_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteTemplateCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteTemplateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sites/preview": {
+      "post": {
+        "tags": [
+          "Sites & Static Generator"
+        ],
+        "summary": "Preview Site",
+        "operationId": "preview_site_api_sites_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteTemplateCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sites/{site_id}": {
+      "put": {
+        "tags": [
+          "Sites & Static Generator"
+        ],
+        "summary": "Update Site",
+        "operationId": "update_site_api_sites__site_id__put",
+        "parameters": [
+          {
+            "name": "site_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Site Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SiteTemplateUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteTemplateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Sites & Static Generator"
+        ],
+        "summary": "Delete Site",
+        "operationId": "delete_site_api_sites__site_id__delete",
+        "parameters": [
+          {
+            "name": "site_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Site Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sites/{site_id}/generate-html": {
+      "post": {
+        "tags": [
+          "Sites & Static Generator"
+        ],
+        "summary": "Generate Site Html",
+        "operationId": "generate_site_html_api_sites__site_id__generate_html_post",
+        "parameters": [
+          {
+            "name": "site_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Site Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteTemplateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sites/{site_id}/static-bundle": {
+      "get": {
+        "tags": [
+          "Sites & Static Generator"
+        ],
+        "summary": "Get Static Site Bundle",
+        "operationId": "get_static_site_bundle_api_sites__site_id__static_bundle_get",
+        "parameters": [
+          {
+            "name": "site_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Site Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sites/{site_id}/index.html": {
+      "get": {
+        "tags": [
+          "Sites & Static Generator"
+        ],
+        "summary": "Serve Site Index",
+        "operationId": "serve_site_index_api_sites__site_id__index_html_get",
+        "parameters": [
+          {
+            "name": "site_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Site Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/activity": {
+      "post": {
+        "tags": [
+          "Activity & Metrics"
+        ],
+        "summary": "Log Activity",
+        "operationId": "log_activity_api_activity_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/metrics": {
+      "get": {
+        "tags": [
+          "Activity & Metrics"
+        ],
+        "summary": "Get Metrics",
+        "operationId": "get_metrics_api_metrics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/landing": {
+      "get": {
+        "tags": [
+          "Landing Page"
+        ],
+        "summary": "Get Landing Config",
+        "operationId": "get_landing_config_api_landing_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Landing Page"
+        ],
+        "summary": "Save Landing Config",
+        "operationId": "save_landing_config_api_landing_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LandingConfigUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/": {
+      "get": {
+        "summary": "Root",
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActivityCreate": {
+        "properties": {
+          "site_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Id"
+          },
+          "event_name": {
+            "type": "string",
+            "title": "Event Name",
+            "default": "navigation_view"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target",
+            "default": "/"
+          },
+          "meta": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Meta"
+          }
+        },
+        "type": "object",
+        "title": "ActivityCreate"
+      },
+      "ActivityResponse": {
+        "properties": {
+          "site_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Id"
+          },
+          "event_name": {
+            "type": "string",
+            "title": "Event Name",
+            "default": "navigation_view"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target",
+            "default": "/"
+          },
+          "meta": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Meta"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at"
+        ],
+        "title": "ActivityResponse"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LandingConfigUpdate": {
+        "properties": {
+          "config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Config"
+          }
+        },
+        "type": "object",
+        "required": [
+          "config"
+        ],
+        "title": "LandingConfigUpdate"
+      },
+      "PostCreate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "title": "Status",
+            "default": "published"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "default": "Ingenieria & UX"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author",
+            "default": "Aldo Cruz Altunar"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "blocks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Blocks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "excerpt",
+          "content"
+        ],
+        "title": "PostCreate"
+      },
+      "PostResponse": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "title": "Status",
+            "default": "published"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "default": "Ingenieria & UX"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author",
+            "default": "Aldo Cruz Altunar"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "blocks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Blocks"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "excerpt",
+          "content",
+          "id",
+          "created_at"
+        ],
+        "title": "PostResponse"
+      },
+      "PostUpdate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ],
+            "title": "Status",
+            "default": "published"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "default": "Ingenieria & UX"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author",
+            "default": "Aldo Cruz Altunar"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "blocks": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Blocks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "excerpt",
+          "content"
+        ],
+        "title": "PostUpdate"
+      },
+      "SiteSectionItem": {
+        "properties": {
+          "tag": {
+            "type": "string",
+            "title": "Tag",
+            "default": "Modulo"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": "Seccion personalizada"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body",
+            "default": "Contenido editable desde el CMS para este sitio estatico."
+          }
+        },
+        "type": "object",
+        "title": "SiteSectionItem"
+      },
+      "SiteTemplateBase": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "blog_key": {
+            "type": "string",
+            "title": "Blog Key",
+            "default": "product-landing"
+          },
+          "style_label": {
+            "type": "string",
+            "title": "Style Label",
+            "default": "Landing Moderna"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "active"
+          },
+          "hero_title": {
+            "type": "string",
+            "title": "Hero Title",
+            "default": "Proyecto Estatico"
+          },
+          "hero_subtitle": {
+            "type": "string",
+            "title": "Hero Subtitle",
+            "default": "Sitio estatico independiente creado desde el CMS."
+          },
+          "cta_label": {
+            "type": "string",
+            "title": "Cta Label",
+            "default": "Explorar mas"
+          },
+          "cta_url": {
+            "type": "string",
+            "title": "Cta Url",
+            "default": "#secciones"
+          },
+          "theme_mode": {
+            "type": "string",
+            "title": "Theme Mode",
+            "default": "dark"
+          },
+          "accent_color": {
+            "type": "string",
+            "title": "Accent Color",
+            "default": "#a3e635"
+          },
+          "theme_settings": {
+            "$ref": "#/components/schemas/SiteVisualSettings"
+          },
+          "media_url": {
+            "type": "string",
+            "title": "Media Url",
+            "default": ""
+          },
+          "media_type": {
+            "type": "string",
+            "title": "Media Type",
+            "default": "none"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SiteSectionItem"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "custom_html": {
+            "type": "string",
+            "title": "Custom Html",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "SiteTemplateBase"
+      },
+      "SiteTemplateCatalogItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "layout": {
+            "type": "string",
+            "title": "Layout"
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/SiteTemplateBase"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "description",
+          "layout",
+          "defaults"
+        ],
+        "title": "SiteTemplateCatalogItem"
+      },
+      "SiteTemplateCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "blog_key": {
+            "type": "string",
+            "title": "Blog Key",
+            "default": "product-landing"
+          },
+          "style_label": {
+            "type": "string",
+            "title": "Style Label",
+            "default": "Landing Moderna"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "active"
+          },
+          "hero_title": {
+            "type": "string",
+            "title": "Hero Title",
+            "default": "Proyecto Estatico"
+          },
+          "hero_subtitle": {
+            "type": "string",
+            "title": "Hero Subtitle",
+            "default": "Sitio estatico independiente creado desde el CMS."
+          },
+          "cta_label": {
+            "type": "string",
+            "title": "Cta Label",
+            "default": "Explorar mas"
+          },
+          "cta_url": {
+            "type": "string",
+            "title": "Cta Url",
+            "default": "#secciones"
+          },
+          "theme_mode": {
+            "type": "string",
+            "title": "Theme Mode",
+            "default": "dark"
+          },
+          "accent_color": {
+            "type": "string",
+            "title": "Accent Color",
+            "default": "#a3e635"
+          },
+          "theme_settings": {
+            "$ref": "#/components/schemas/SiteVisualSettings"
+          },
+          "media_url": {
+            "type": "string",
+            "title": "Media Url",
+            "default": ""
+          },
+          "media_type": {
+            "type": "string",
+            "title": "Media Type",
+            "default": "none"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SiteSectionItem"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "custom_html": {
+            "type": "string",
+            "title": "Custom Html",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "SiteTemplateCreate"
+      },
+      "SiteTemplateResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "blog_key": {
+            "type": "string",
+            "title": "Blog Key",
+            "default": "product-landing"
+          },
+          "style_label": {
+            "type": "string",
+            "title": "Style Label",
+            "default": "Landing Moderna"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "active"
+          },
+          "hero_title": {
+            "type": "string",
+            "title": "Hero Title",
+            "default": "Proyecto Estatico"
+          },
+          "hero_subtitle": {
+            "type": "string",
+            "title": "Hero Subtitle",
+            "default": "Sitio estatico independiente creado desde el CMS."
+          },
+          "cta_label": {
+            "type": "string",
+            "title": "Cta Label",
+            "default": "Explorar mas"
+          },
+          "cta_url": {
+            "type": "string",
+            "title": "Cta Url",
+            "default": "#secciones"
+          },
+          "theme_mode": {
+            "type": "string",
+            "title": "Theme Mode",
+            "default": "dark"
+          },
+          "accent_color": {
+            "type": "string",
+            "title": "Accent Color",
+            "default": "#a3e635"
+          },
+          "theme_settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Theme Settings"
+          },
+          "media_url": {
+            "type": "string",
+            "title": "Media Url",
+            "default": ""
+          },
+          "media_type": {
+            "type": "string",
+            "title": "Media Type",
+            "default": "none"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SiteSectionItem"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "custom_html": {
+            "type": "string",
+            "title": "Custom Html",
+            "default": ""
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "generated_html": {
+            "type": "string",
+            "title": "Generated Html",
+            "default": ""
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id"
+        ],
+        "title": "SiteTemplateResponse"
+      },
+      "SiteTemplateUpdate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "blog_key": {
+            "type": "string",
+            "title": "Blog Key",
+            "default": "product-landing"
+          },
+          "style_label": {
+            "type": "string",
+            "title": "Style Label",
+            "default": "Landing Moderna"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "active"
+          },
+          "hero_title": {
+            "type": "string",
+            "title": "Hero Title",
+            "default": "Proyecto Estatico"
+          },
+          "hero_subtitle": {
+            "type": "string",
+            "title": "Hero Subtitle",
+            "default": "Sitio estatico independiente creado desde el CMS."
+          },
+          "cta_label": {
+            "type": "string",
+            "title": "Cta Label",
+            "default": "Explorar mas"
+          },
+          "cta_url": {
+            "type": "string",
+            "title": "Cta Url",
+            "default": "#secciones"
+          },
+          "theme_mode": {
+            "type": "string",
+            "title": "Theme Mode",
+            "default": "dark"
+          },
+          "accent_color": {
+            "type": "string",
+            "title": "Accent Color",
+            "default": "#a3e635"
+          },
+          "theme_settings": {
+            "$ref": "#/components/schemas/SiteVisualSettings"
+          },
+          "media_url": {
+            "type": "string",
+            "title": "Media Url",
+            "default": ""
+          },
+          "media_type": {
+            "type": "string",
+            "title": "Media Type",
+            "default": "none"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SiteSectionItem"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "custom_html": {
+            "type": "string",
+            "title": "Custom Html",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "SiteTemplateUpdate"
+      },
+      "SiteVisualSettings": {
+        "properties": {
+          "background_color": {
+            "type": "string",
+            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+            "title": "Background Color",
+            "default": "#090d16"
+          },
+          "text_color": {
+            "type": "string",
+            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$",
+            "title": "Text Color",
+            "default": "#f8fafc"
+          },
+          "gradient_enabled": {
+            "type": "boolean",
+            "title": "Gradient Enabled",
+            "default": false
+          },
+          "gradient_angle": {
+            "type": "integer",
+            "maximum": 360.0,
+            "minimum": 0.0,
+            "title": "Gradient Angle",
+            "default": 135
+          },
+          "gradient_intensity": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Gradient Intensity",
+            "default": 35
+          },
+          "card_radius": {
+            "type": "integer",
+            "maximum": 32.0,
+            "minimum": 0.0,
+            "title": "Card Radius",
+            "default": 14
+          },
+          "button_radius": {
+            "type": "integer",
+            "maximum": 32.0,
+            "minimum": 0.0,
+            "title": "Button Radius",
+            "default": 10
+          },
+          "density": {
+            "type": "string",
+            "enum": [
+              "compact",
+              "comfortable",
+              "spacious"
+            ],
+            "title": "Density",
+            "default": "comfortable"
+          }
+        },
+        "type": "object",
+        "title": "SiteVisualSettings"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
