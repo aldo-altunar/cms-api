@@ -12,24 +12,60 @@ API REST del CMS DevBlog, construida con FastAPI, SQLAlchemy y PostgreSQL. Alime
 | Documentación interactiva | `http://localhost:8000/docs` (Swagger UI) y `http://localhost:8000/redoc` |
 | Especificación OpenAPI | [`openapi.json`](./openapi.json) en esta carpeta, o `GET /openapi.json` con el servidor en marcha |
 
+## Cómo levantar la API para probarla
+
+**Requisitos:** Git, **Python 3.12.10** y **PostgreSQL 17.11**, que son las versiones con las que se probó. Los comandos son para PowerShell en Windows.
+
+```powershell
+git clone https://github.com/aldo-altunar/cms-api.git
+cd cms-api
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+En `.env`, ajusta `DATABASE_URL` con la contraseña de tu usuario de PostgreSQL (y el usuario, si no es `postgres`). Las demás variables pueden quedarse con su valor de ejemplo.
+
+Prepara la base de datos. `psql` pide la contraseña; si no está en el PATH, usa su ruta completa:
+
+```powershell
+$psql = "C:\Program Files\PostgreSQL\17\bin\psql.exe"
+& $psql -U postgres -c "CREATE DATABASE cms_db;"
+& $psql -U postgres -d cms_db -f database\schema.sql
+```
+
+Si la base ya existía de una versión anterior, aplica además las migraciones de `database\migrations\` en orden (`& $psql -U postgres -d cms_db -f database\migrations\<archivo>.sql`). En una base nueva no hacen falta: `schema.sql` ya incluye sus cambios.
+
+Arranca el servidor. Queda escuchando en el puerto **8000**:
+
+```powershell
+python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Comprueba que funciona: `http://localhost:8000/` debe responder `{"status":"ok","service":"DevBlog CMS API"}` y `http://localhost:8000/docs` debe abrir la documentación interactiva.
+
 ## Índice
 
-1. [Convenciones](#convenciones)
-2. [Resumen de endpoints](#resumen-de-endpoints)
-3. [Estado del servicio](#estado-del-servicio)
-4. [Dev-Blog: publicaciones](#dev-blog-publicaciones)
-5. [Páginas: sitios estáticos](#páginas-sitios-estáticos)
-6. [Landing Page](#landing-page)
-7. [Actividad y Estadísticas](#actividad-y-estadísticas)
-8. [Modelo de datos](#modelo-de-datos)
-9. [Seguridad](#seguridad)
+1. [Cómo levantar la API para probarla](#cómo-levantar-la-api-para-probarla)
+2. [Convenciones](#convenciones)
+3. [Resumen de endpoints](#resumen-de-endpoints)
+4. [Estado del servicio](#estado-del-servicio)
+5. [Dev-Blog: publicaciones](#dev-blog-publicaciones)
+6. [Páginas: sitios estáticos](#páginas-sitios-estáticos)
+7. [Landing Page](#landing-page)
+8. [Actividad y Estadísticas](#actividad-y-estadísticas)
+9. [Recorrido de prueba de principio a fin](#recorrido-de-prueba-de-principio-a-fin)
+10. [Modelo de datos](#modelo-de-datos)
+11. [Seguridad](#seguridad)
 
 ## Convenciones
 
 - **Cuerpos de petición**: JSON con `Content-Type: application/json`.
 - **Campos opcionales**: si un campo con valor por defecto no se envía, la API usa ese valor.
 - **`PUT` reemplaza el recurso completo**: los campos que no se envían vuelven a su valor por defecto. Para editar, envía el objeto completo.
-- **Fechas**: ISO 8601 con zona horaria, por ejemplo `2026-12-03T18:20:11.512431+00:00`.
+- **Fechas**: ISO 8601 con zona horaria, por ejemplo `2026-12-03T11:20:23.737240-06:00`. La zona es la que tenga configurada el servidor PostgreSQL.
+- **Filtros por texto**: distinguen mayúsculas y minúsculas (`Published` no equivale a `published`).
 - **Orden de los listados**: publicaciones e historial de actividad, del más reciente al más antiguo; sitios, del más antiguo al más reciente.
 
 ### Códigos de respuesta
@@ -147,7 +183,9 @@ Lista las publicaciones, de la más reciente a la más antigua.
 
 | Parámetro de consulta | Tipo | Descripción |
 | --- | --- | --- |
-| `status` | `draft` \| `published` | Opcional. Filtra por estado. Un valor distinto devuelve una lista vacía (no un error). |
+| `status` | `draft` \| `published` | Opcional. Filtra por estado. Sin parámetro, o vacío, devuelve todas. Cualquier otro valor, **incluido `all`**, devuelve `[]` (no un error). |
+
+> **Diferencia con `GET /api/sites`:** aquí `all` no es un valor especial. Para obtener todas las publicaciones, omite `status`.
 
 ```bash
 curl "http://localhost:8000/api/posts?status=published"
@@ -168,7 +206,7 @@ curl "http://localhost:8000/api/posts?status=published"
       { "type": "h2", "text": "Contexto" },
       { "type": "paragraph", "text": "El proyecto creció…" }
     ],
-    "created_at": "2026-12-01T22:14:05.120931+00:00"
+    "created_at": "2026-12-01T22:14:05.120931-06:00"
   }
 ]
 ```
@@ -241,12 +279,12 @@ Los registros antiguos con `blog_key` vacío o igual a `static-site` se tratan c
 | `hero_title` | texto | `"Proyecto Estatico"` | Título de portada. |
 | `hero_subtitle` | texto | `"Sitio estatico independiente creado desde el CMS."` | Subtítulo de portada. |
 | `cta_label` | texto | `"Explorar mas"` | Texto del botón principal. |
-| `cta_url` | texto | `"#secciones"` | Enlace del botón principal. |
-| `theme_mode` | texto | `"dark"` | Tema `dark` o `light`. |
-| `accent_color` | texto | `"#a3e635"` | Color de acento. |
+| `cta_url` | texto | `"#secciones"` | Enlace del botón principal. Ver [reglas al generar el HTML](#reglas-al-generar-el-html). |
+| `theme_mode` | texto | `"dark"` | `light` (sin distinguir mayúsculas) usa el tema claro; cualquier otro valor, el oscuro. |
+| `accent_color` | texto | `"#a3e635"` | Color de acento. Si no es un hexadecimal válido, se usa el de la plantilla (no da error). |
 | `theme_settings` | objeto | ver abajo | Ajustes visuales finos. |
 | `media_url` | texto | `""` | URL de imagen o video de portada. |
-| `media_type` | texto | `"none"` | Tipo de multimedia (`none`, `image`, `video`). |
+| `media_type` | texto | `"none"` | `none` = sin multimedia; `video` = video; cualquier otro valor (p. ej. `image`) = imagen. |
 | `sections` | lista de `SiteSectionItem` | `[]` | Tarjetas o secciones de la página. |
 | `custom_html` | texto | `""` | Campo heredado; no sustituye la estructura de la plantilla. |
 | `generated_html` | texto | `""` | Solo en respuestas: último HTML generado. |
@@ -273,6 +311,19 @@ Los registros antiguos con `blog_key` vacío o igual a `static-site` se tratan c
 | `button_radius` | entero | `10` | 0 a 32 |
 | `density` | texto | `"comfortable"` | `compact`, `comfortable` o `spacious` |
 
+### Reglas al generar el HTML
+
+El renderizador del servidor aplica estas reglas a la vista previa, a la página generada y al paquete exportado. Ninguna devuelve error: el valor se corrige al generar. (Los valores de `theme_settings`, en cambio, se validan antes y devuelven 422 si no cumplen sus reglas.)
+
+| Caso | Resultado |
+| --- | --- |
+| `blog_key` vacío o `static-site` | Se usa `product-landing`. |
+| `media_url` vacío o `media_type` = `none` | No se muestra multimedia. |
+| `media_type` = `video` con un enlace de YouTube (`youtube.com/watch?v=` o `youtu.be/`) | Se incrusta el reproductor de YouTube. |
+| `cta_url` con un esquema distinto de `http`, `https`, `mailto` o `tel`, o que empieza por `//` | Se sustituye por `#secciones`. |
+| `accent_color` no hexadecimal | Se usa el color de acento de la plantilla. |
+| Textos del sitio (títulos, secciones…) | Se escapan como texto: no pueden inyectar HTML. |
+
 ### `GET /api/sites/templates`
 
 Devuelve el catálogo de plantillas. Cada elemento trae `key`, `name`, `description`, `layout` y `defaults`, que son los valores iniciales de un sitio con esa plantilla, con la misma forma que el objeto `Site`.
@@ -287,7 +338,16 @@ Lista los sitios guardados.
 
 | Parámetro de consulta | Tipo | Descripción |
 | --- | --- | --- |
-| `status` | texto | Opcional. Filtra por el campo `status` del sitio. |
+| `status` | texto | Opcional. Filtra por el campo `status` del sitio. Sin parámetro, vacío o con el valor especial **`all`** devuelve **todos** los sitios. Cualquier otro valor filtra por igualdad exacta; si ningún sitio lo tiene, devuelve `[]`. |
+
+Los dos filtros de estado se comportan distinto:
+
+| Consulta | `GET /api/posts` | `GET /api/sites` |
+| --- | --- | --- |
+| Sin `status` o `status=` | todos | todos |
+| `status=all` | `[]` | **todos** |
+| Valor existente (`draft`, `active`…) | filtra | filtra |
+| Valor desconocido o con otras mayúsculas | `[]` | `[]` |
 
 ### `POST /api/sites/preview`
 
@@ -420,7 +480,7 @@ Registra un evento. El frontend lo usa para contar visitas y acciones del CMS.
 | --- | --- | --- | --- |
 | `site_id` | entero o `null` | `null` | Sitio relacionado, si aplica. |
 | `event_name` | texto | `"navigation_view"` | Nombre del evento. |
-| `target` | texto | `"/"` | Ruta o recurso afectado. |
+| `target` | texto | `"/"` | Ruta o recurso afectado. En las estadísticas, un `target` vacío o solo con espacios cuenta como `/`. |
 | `meta` | objeto | `{}` | Datos adicionales libres. |
 
 Eventos que envía el sistema actualmente: `navigation_view` (visitas a `/`, `/blog`, `/admin` y secciones del CMS), `create_post`, `update_post`, `update_landing`, `generate_static_site`, `build_static_bundle`.
@@ -461,7 +521,7 @@ Devuelve los indicadores del panel de Estadísticas, calculados en cada petició
       "site_id": null,
       "event_name": "navigation_view",
       "target": "/admin",
-      "created_at": "2026-12-03T18:20:11.512431+00:00"
+      "created_at": "2026-12-03T11:20:23.737240-06:00"
     }
   ]
 }
@@ -477,6 +537,77 @@ Devuelve los indicadores del panel de Estadísticas, calculados en cada petició
 | `top_pages` | Hasta 8 rutas más visitadas, de mayor a menor. |
 | `event_counts` | Hasta 8 tipos de evento más frecuentes. |
 | `recent_activity` | Últimos 25 eventos, del más reciente al más antiguo. |
+
+## Recorrido de prueba de principio a fin
+
+Esta secuencia comprueba que los endpoints del Dev-Blog encajan entre sí: un borrador queda solo en el panel y, al publicarlo, pasa al blog público. Se ejecutó completa contra la API en marcha con los resultados indicados.
+
+Los comandos son para **Git Bash** (incluido con Git), macOS o Linux. En PowerShell, `curl` es un alias de otro comando.
+
+**1. Crear un artículo como borrador.**
+
+```bash
+curl -X POST http://localhost:8000/api/posts \
+  -H "Content-Type: application/json" \
+  -d '{"title": "Prueba de recorrido", "status": "draft", "excerpt": "Resumen de prueba.", "content": "Texto de prueba."}'
+```
+
+Responde **201** con el artículo, `"status": "draft"` y su `"id"`. Guarda ese número para los pasos siguientes:
+
+```bash
+ID=1   # sustituye 1 por el "id" que devolvió este paso
+```
+
+**2. Comprobar que NO aparece en el blog público.**
+
+```bash
+curl "http://localhost:8000/api/posts?status=published"
+```
+
+Responde **200**; el artículo no está en la lista (en una base nueva, `[]`).
+
+**3. Comprobar que SÍ aparece en el panel.**
+
+```bash
+curl http://localhost:8000/api/posts
+```
+
+Responde **200** con una lista que incluye el artículo con `"status": "draft"`.
+
+**4. Publicarlo.**
+
+```bash
+curl -X PUT http://localhost:8000/api/posts/$ID \
+  -H "Content-Type: application/json" \
+  -d '{"title": "Prueba de recorrido", "status": "published", "excerpt": "Resumen de prueba.", "content": "Texto de prueba."}'
+```
+
+Responde **200** con el mismo `id` y `"status": "published"`.
+
+**5. Comprobar que ahora sí sale en publicados.**
+
+```bash
+curl "http://localhost:8000/api/posts?status=published"
+```
+
+Responde **200** con una lista que incluye el artículo.
+
+**6. Consultarlo por su identificador.**
+
+```bash
+curl http://localhost:8000/api/posts/$ID
+```
+
+Responde **200** con el artículo publicado.
+
+**7. Eliminarlo y comprobar que ya no existe.**
+
+```bash
+curl -X DELETE http://localhost:8000/api/posts/$ID
+curl -i http://localhost:8000/api/posts/$ID
+```
+
+El primero responde **200** con `{"message":"Publicacion #<id> eliminada correctamente"}`. El segundo responde **404** con `{"detail":"Publicacion no encontrada"}`.
 
 ## Modelo de datos
 
