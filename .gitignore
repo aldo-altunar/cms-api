@@ -1,0 +1,40 @@
+# Entornos virtuales de Python
+.venv/
+venv/
+env/
+
+# Variables de entorno reales: solo se versiona la plantilla .env.example
+.env
+.env.*
+!.env.example
+
+# Archivos generados por Python y por las pruebas
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Archivos subidos, respaldos y volcados de la base de datos
+uploads/
+*.dump
+*.backup
+*.bak
+*.sql.gz
+
+# Editores y sistema operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Material interno de trabajo: no se publica
+AGENTS.md
+CLAUDE.md
+context/
+notas/
+*pendientes*.md
+*checklist*.md
+*hallazgos*.md
+*errores*.md
+*borrador*.md
