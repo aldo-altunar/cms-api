@@ -1,16 +1,27 @@
+import json
 from datetime import datetime
 from typing import Any, Dict, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.activity.domain.entities import ActivityEvent, MetricsReport
 
 
+MAX_META_BYTES = 1024
+
+
 class ActivityCreate(BaseModel):
     site_id: Optional[int] = None
-    event_name: str = "navigation_view"
-    target: str = "/"
-    meta: Dict[str, Any] = Field(default_factory=dict)
+    event_name: str = Field(default="navigation_view", min_length=1, max_length=120)
+    target: str = Field(default="/", max_length=255)
+    meta: Dict[str, Any] = Field(default_factory=dict, description=f"Datos extra; como máximo {MAX_META_BYTES} bytes en JSON.")
+
+    @field_validator("meta")
+    @classmethod
+    def _limit_meta_size(cls, value: Dict[str, Any]) -> Dict[str, Any]:
+        if len(json.dumps(value, ensure_ascii=False).encode("utf-8")) > MAX_META_BYTES:
+            raise ValueError(f"meta no puede superar {MAX_META_BYTES} bytes")
+        return value
 
     def to_entity(self) -> ActivityEvent:
         return ActivityEvent(site_id=self.site_id, event_name=self.event_name, target=self.target, meta=dict(self.meta))

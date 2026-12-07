@@ -12,6 +12,7 @@ from app.landing.api.router import router as landing_router
 from app.landing.infrastructure import orm as landing_orm  # noqa: F401
 from app.posts.api.router import router as posts_router
 from app.posts.infrastructure import orm as posts_orm  # noqa: F401
+from app.shared.api.router import router as auth_router
 from app.shared.domain.errors import DomainValidationError, NotFoundError
 from app.shared.infrastructure.database import Base, engine
 from app.sites.api.router import router as sites_router
@@ -46,6 +47,7 @@ async def handle_domain_validation(_: Request, exc: DomainValidationError):
     return JSONResponse(status_code=422, content={"detail": str(exc)})
 
 
+app.include_router(auth_router)
 app.include_router(posts_router)
 app.include_router(sites_router)
 app.include_router(activity_router)

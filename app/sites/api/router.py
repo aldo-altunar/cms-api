@@ -4,6 +4,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import HTMLResponse
 
+from app.shared.api.auth import ADMIN_RESPONSES, require_admin
 from app.sites.api.dependencies import (
     get_api_base_url,
     get_build_static_bundle,
@@ -34,6 +35,8 @@ from app.sites.application.use_cases import (
     UpdateSite,
 )
 
+ADMIN = {"dependencies": [Depends(require_admin)], "responses": ADMIN_RESPONSES}
+
 router = APIRouter(prefix="/api/sites", tags=["Sites & Static Generator"])
 
 
@@ -42,7 +45,7 @@ def list_site_templates(use_case: ListTemplates = Depends(get_list_templates)):
     return use_case.execute()
 
 
-@router.get("", response_model=List[SiteTemplateResponse])
+@router.get("", response_model=List[SiteTemplateResponse], **ADMIN)
 def list_sites(
     site_status: Optional[str] = Query(default=None, alias="status"),
     use_case: ListSites = Depends(get_list_sites),
@@ -50,7 +53,7 @@ def list_sites(
     return [SiteTemplateResponse.from_entity(site) for site in use_case.execute(site_status)]
 
 
-@router.post("/preview")
+@router.post("/preview", **ADMIN)
 def preview_site(
     payload: SiteTemplateCreate,
     api_base_url: str = Depends(get_api_base_url),
@@ -59,7 +62,7 @@ def preview_site(
     return {"html": use_case.execute(payload.to_entity(), api_base_url)}
 
 
-@router.post("", response_model=SiteTemplateResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=SiteTemplateResponse, status_code=status.HTTP_201_CREATED, **ADMIN)
 def create_site(
     payload: SiteTemplateCreate,
     api_base_url: str = Depends(get_api_base_url),
@@ -68,7 +71,7 @@ def create_site(
     return SiteTemplateResponse.from_entity(use_case.execute(payload.to_entity(), api_base_url))
 
 
-@router.put("/{site_id}", response_model=SiteTemplateResponse)
+@router.put("/{site_id}", response_model=SiteTemplateResponse, **ADMIN)
 def update_site(
     site_id: int,
     payload: SiteTemplateUpdate,
@@ -78,13 +81,13 @@ def update_site(
     return SiteTemplateResponse.from_entity(use_case.execute(site_id, payload.to_entity(), api_base_url))
 
 
-@router.delete("/{site_id}")
+@router.delete("/{site_id}", **ADMIN)
 def delete_site(site_id: int, use_case: DeleteSite = Depends(get_delete_site)):
     use_case.execute(site_id)
     return {"message": f"Plantilla #{site_id} eliminada"}
 
 
-@router.post("/{site_id}/generate-html", response_model=SiteTemplateResponse)
+@router.post("/{site_id}/generate-html", response_model=SiteTemplateResponse, **ADMIN)
 def generate_site_html(
     site_id: int,
     api_base_url: str = Depends(get_api_base_url),
@@ -93,7 +96,7 @@ def generate_site_html(
     return SiteTemplateResponse.from_entity(use_case.execute(site_id, api_base_url))
 
 
-@router.get("/{site_id}/static-bundle")
+@router.get("/{site_id}/static-bundle", **ADMIN)
 def get_static_site_bundle(
     site_id: int,
     api_base_url: str = Depends(get_api_base_url),
@@ -108,4 +111,5 @@ def serve_site_index(
     api_base_url: str = Depends(get_api_base_url),
     use_case: RenderSiteIndex = Depends(get_render_site_index),
 ):
-    return HTMLResponse(content=use_case.execute(site_id, api_base_url))
+    """Página pública del sitio. Los sitios archivados responden 404."""
+    return HTMLResponse(content=use_case.execute(site_id, api_base_url, public_only=True))

@@ -3,6 +3,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 ALL_STATUSES = "all"
+ARCHIVED_STATUS = "archived"
 
 
 @dataclass
@@ -33,6 +34,10 @@ class Site:
     generated_html: str = ""
     id: Optional[int] = None
     updated_at: Optional[datetime] = None
+
+    @property
+    def is_public(self) -> bool:
+        return self.status != ARCHIVED_STATUS
 
     def replace_content(self, changes: "Site") -> None:
         for name in (

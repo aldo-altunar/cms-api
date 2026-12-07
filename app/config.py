@@ -1,6 +1,6 @@
 import os
 from dataclasses import dataclass
-from typing import List, Union
+from typing import List, Mapping, Union
 
 from dotenv import load_dotenv
 from sqlalchemy.engine import URL
@@ -27,8 +27,37 @@ def _database_url() -> Union[str, URL]:
     )
 
 
-def _cors_origins() -> List[str]:
-    return [origin.strip() for origin in os.getenv("CORS_ORIGINS", "*").split(",") if origin.strip()]
+PRODUCTION = "production"
+LOCAL_DEV_ORIGINS = ("http://localhost:3000", "http://127.0.0.1:3000")
+MIN_ADMIN_TOKEN_LENGTH = 16
+
+
+class ConfigurationError(RuntimeError):
+    """Configuracion invalida: el servidor no debe arrancar con ella."""
+
+
+def _app_env(environ: Mapping[str, str]) -> str:
+    return environ.get("APP_ENV", "development").strip().lower() or "development"
+
+
+def _cors_origins(environ: Mapping[str, str], app_env: str) -> List[str]:
+    origins = [origin.strip().rstrip("/") for origin in environ.get("CORS_ORIGINS", "").split(",") if origin.strip()]
+    if app_env != PRODUCTION:
+        return origins or list(LOCAL_DEV_ORIGINS)
+    if not origins:
+        raise ConfigurationError("CORS_ORIGINS es obligatoria en producción: indica los orígenes exactos del frontend.")
+    if "*" in origins:
+        raise ConfigurationError("CORS_ORIGINS no puede ser '*' en producción: indica los orígenes exactos del frontend.")
+    return origins
+
+
+def _admin_token(environ: Mapping[str, str], app_env: str) -> str:
+    token = environ.get("ADMIN_TOKEN", "").strip()
+    if app_env == PRODUCTION and len(token) < MIN_ADMIN_TOKEN_LENGTH:
+        raise ConfigurationError(
+            f"ADMIN_TOKEN es obligatoria en producción y debe tener al menos {MIN_ADMIN_TOKEN_LENGTH} caracteres."
+        )
+    return token
 
 
 @dataclass(frozen=True)
@@ -36,10 +65,19 @@ class Settings:
     database_url: Union[str, URL]
     cors_origins: List[str]
     public_api_url: str
+    app_env: str = "development"
+    admin_token: str = ""
 
 
-settings = Settings(
-    database_url=_database_url(),
-    cors_origins=_cors_origins(),
-    public_api_url=os.getenv("PUBLIC_API_URL", DEFAULT_PUBLIC_API_URL),
-)
+def load_settings(environ: Mapping[str, str]) -> Settings:
+    app_env = _app_env(environ)
+    return Settings(
+        database_url=_database_url(),
+        cors_origins=_cors_origins(environ, app_env),
+        public_api_url=environ.get("PUBLIC_API_URL", DEFAULT_PUBLIC_API_URL),
+        app_env=app_env,
+        admin_token=_admin_token(environ, app_env),
+    )
+
+
+settings = load_settings(os.environ)

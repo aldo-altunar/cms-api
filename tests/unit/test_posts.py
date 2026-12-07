@@ -19,7 +19,23 @@ class PostUseCaseTests(unittest.TestCase):
         ])
 
     def test_list_is_newest_first(self):
-        self.assertEqual([post.title for post in ListPosts(self.repository).execute()], ["tres", "dos", "uno"])
+        titles = [post.title for post in ListPosts(self.repository).execute(include_drafts=True)]
+        self.assertEqual(titles, ["tres", "dos", "uno"])
+
+    def test_anonymous_list_hides_drafts(self):
+        self.assertEqual([post.title for post in ListPosts(self.repository).execute()], ["tres", "uno"])
+        self.assertEqual(ListPosts(self.repository).execute("draft"), [])
+
+    def test_admin_list_filters_drafts(self):
+        titles = [post.title for post in ListPosts(self.repository).execute("draft", include_drafts=True)]
+        self.assertEqual(titles, ["dos"])
+
+    def test_anonymous_get_draft_is_not_found(self):
+        with self.assertRaises(NotFoundError) as ctx:
+            GetPost(self.repository).execute(2)
+        self.assertEqual(str(ctx.exception), "Publicacion no encontrada")
+        self.assertEqual(GetPost(self.repository).execute(2, include_drafts=True).title, "dos")
+        self.assertEqual(GetPost(self.repository).execute(1).title, "uno")
 
     def test_list_filters_by_status(self):
         titles = [post.title for post in ListPosts(self.repository).execute("published")]

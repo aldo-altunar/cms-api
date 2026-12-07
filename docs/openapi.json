@@ -5,13 +5,54 @@
     "version": "3.0.0"
   },
   "paths": {
+    "/api/auth/session": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Check Admin Session",
+        "description": "Comprueba el token de administración. El CMS la usa al pedir la contraseña.",
+        "operationId": "check_admin_session_api_auth_session_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token de administración o no es válido.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Esta operación requiere el token de administración."
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ]
+      }
+    },
     "/api/posts": {
       "get": {
         "tags": [
           "Posts"
         ],
         "summary": "Read Posts",
+        "description": "Sin token solo devuelve publicaciones `published`; con token, también los borradores.",
         "operationId": "read_posts_api_posts_get",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "status",
@@ -63,6 +104,11 @@
         ],
         "summary": "Create Post",
         "operationId": "create_post_api_posts_post",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -80,6 +126,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PostResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token de administración o no es válido.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Esta operación requiere el token de administración."
                 }
               }
             }
@@ -103,7 +159,13 @@
           "Posts"
         ],
         "summary": "Read Post",
+        "description": "Sin token, un borrador responde 404 como si no existiera.",
         "operationId": "read_post_api_posts__post_id__get",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "post_id",
@@ -144,6 +206,11 @@
         ],
         "summary": "Update Post",
         "operationId": "update_post_api_posts__post_id__put",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "post_id",
@@ -176,6 +243,16 @@
               }
             }
           },
+          "401": {
+            "description": "Falta el token de administración o no es válido.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Esta operación requiere el token de administración."
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -194,6 +271,11 @@
         ],
         "summary": "Delete Post",
         "operationId": "delete_post_api_posts__post_id__delete",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "post_id",
@@ -211,6 +293,16 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token de administración o no es válido.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Esta operación requiere el token de administración."
+                }
               }
             }
           },
@@ -259,6 +351,11 @@
         ],
         "summary": "List Sites",
         "operationId": "list_sites_api_sites_get",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "status",
@@ -292,6 +389,16 @@
               }
             }
           },
+          "401": {
+            "description": "Falta el token de administración o no es válido.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Esta operación requiere el token de administración."
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -310,6 +417,11 @@
         ],
         "summary": "Create Site",
         "operationId": "create_site_api_sites_post",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -327,6 +439,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SiteTemplateResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token de administración o no es válido.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Esta operación requiere el token de administración."
                 }
               }
             }
@@ -370,6 +492,16 @@
               }
             }
           },
+          "401": {
+            "description": "Falta el token de administración o no es válido.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Esta operación requiere el token de administración."
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -380,7 +512,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ]
       }
     },
     "/api/sites/{site_id}": {
@@ -390,6 +527,11 @@
         ],
         "summary": "Update Site",
         "operationId": "update_site_api_sites__site_id__put",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "site_id",
@@ -422,6 +564,16 @@
               }
             }
           },
+          "401": {
+            "description": "Falta el token de administración o no es válido.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Esta operación requiere el token de administración."
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -440,6 +592,11 @@
         ],
         "summary": "Delete Site",
         "operationId": "delete_site_api_sites__site_id__delete",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "site_id",
@@ -457,6 +614,16 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token de administración o no es válido.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Esta operación requiere el token de administración."
+                }
               }
             }
           },
@@ -480,6 +647,11 @@
         ],
         "summary": "Generate Site Html",
         "operationId": "generate_site_html_api_sites__site_id__generate_html_post",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "site_id",
@@ -498,6 +670,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SiteTemplateResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token de administración o no es válido.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Esta operación requiere el token de administración."
                 }
               }
             }
@@ -522,6 +704,11 @@
         ],
         "summary": "Get Static Site Bundle",
         "operationId": "get_static_site_bundle_api_sites__site_id__static_bundle_get",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
         "parameters": [
           {
             "name": "site_id",
@@ -539,6 +726,16 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token de administración o no es válido.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Esta operación requiere el token de administración."
+                }
               }
             }
           },
@@ -561,6 +758,7 @@
           "Sites & Static Generator"
         ],
         "summary": "Serve Site Index",
+        "description": "Página pública del sitio. Los sitios archivados responden 404.",
         "operationId": "serve_site_index_api_sites__site_id__index_html_get",
         "parameters": [
           {
@@ -603,6 +801,7 @@
           "Activity & Metrics"
         ],
         "summary": "Log Activity",
+        "description": "Registra un evento. Sin token solo acepta `navigation_view` y limita las peticiones por conexión.",
         "operationId": "log_activity_api_activity_post",
         "requestBody": {
           "content": {
@@ -625,6 +824,26 @@
               }
             }
           },
+          "401": {
+            "description": "Falta el token de administración o no es válido.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Esta operación requiere el token de administración."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Límite de visitas anónimas superado.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Demasiadas visitas registradas desde esta conexión. Inténtalo de nuevo en un minuto."
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -635,7 +854,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ]
       }
     },
     "/api/metrics": {
@@ -653,8 +877,23 @@
                 "schema": {}
               }
             }
+          },
+          "401": {
+            "description": "Falta el token de administración o no es válido.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Esta operación requiere el token de administración."
+                }
+              }
+            }
           }
-        }
+        },
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ]
       }
     },
     "/api/landing": {
@@ -700,6 +939,16 @@
               }
             }
           },
+          "401": {
+            "description": "Falta el token de administración o no es válido.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": "Esta operación requiere el token de administración."
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -710,7 +959,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ]
       }
     },
     "/": {
@@ -747,18 +1001,22 @@
           },
           "event_name": {
             "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
             "title": "Event Name",
             "default": "navigation_view"
           },
           "target": {
             "type": "string",
+            "maxLength": 255,
             "title": "Target",
             "default": "/"
           },
           "meta": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Meta"
+            "title": "Meta",
+            "description": "Datos extra; como máximo 1024 bytes en JSON."
           }
         },
         "type": "object",
@@ -779,18 +1037,22 @@
           },
           "event_name": {
             "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
             "title": "Event Name",
             "default": "navigation_view"
           },
           "target": {
             "type": "string",
+            "maxLength": 255,
             "title": "Target",
             "default": "/"
           },
           "meta": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Meta"
+            "title": "Meta",
+            "description": "Datos extra; como máximo 1024 bytes en JSON."
           },
           "id": {
             "type": "integer",
@@ -1540,6 +1802,13 @@
           "type"
         ],
         "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "AdminToken": {
+        "type": "http",
+        "description": "Token de administración (variable ADMIN_TOKEN del servidor). Se envía como `Authorization: Bearer <token>`.",
+        "scheme": "bearer"
       }
     }
   }

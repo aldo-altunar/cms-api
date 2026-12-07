@@ -143,7 +143,7 @@ Las dependencias van en un solo sentido: `api` → `application` → `domain` �
 
 ## Seguridad
 
-La API no tiene autenticación: es un proyecto académico pensado para uso local. Antes de exponerla a Internet hay que añadir autenticación y autorización, HTTPS, CORS con orígenes exactos y una gestión segura de secretos.
+Las escrituras, los borradores, el listado de sitios y las estadísticas exigen un token de administración (`ADMIN_TOKEN`, enviado como `Authorization: Bearer <token>`); el detalle está en [docs/API.md](docs/API.md#autenticación). Con `APP_ENV=production` el servidor no arranca sin `ADMIN_TOKEN` ni con `CORS_ORIGINS` vacío o `*`.
 
 ## Autor
 

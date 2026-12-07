@@ -8,7 +8,7 @@ API REST del CMS DevBlog, construida con FastAPI, SQLAlchemy y PostgreSQL. Alime
 | URL base local | `http://localhost:8000` |
 | Prefijo de los recursos | `/api` |
 | Formato | JSON (UTF-8), salvo `GET /api/sites/{site_id}/index.html`, que devuelve HTML |
-| Autenticación | Ninguna (proyecto académico para uso local; ver [Seguridad](#seguridad)) |
+| Autenticación | Token de administración en `Authorization: Bearer <token>` para escribir, ver borradores, listar sitios y leer estadísticas; ver [Autenticación](#autenticación) |
 | Documentación interactiva | `http://localhost:8000/docs` (Swagger UI) y `http://localhost:8000/redoc` |
 | Especificación OpenAPI | [`openapi.json`](./openapi.json) en esta carpeta, o `GET /openapi.json` con el servidor en marcha |
 
@@ -25,7 +25,7 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-En `.env`, ajusta `DATABASE_URL` con la contraseña de tu usuario de PostgreSQL (y el usuario, si no es `postgres`). Las demás variables pueden quedarse con su valor de ejemplo.
+En `.env`, ajusta `DATABASE_URL` con la contraseña de tu usuario de PostgreSQL (y el usuario, si no es `postgres`) y escribe en `ADMIN_TOKEN` una contraseña larga de tu elección: es la que pedirá el CMS. Las demás variables pueden quedarse con su valor de ejemplo.
 
 Prepara la base de datos. `psql` pide la contraseña; si no está en el PATH, usa su ruta completa:
 
@@ -49,15 +49,16 @@ Comprueba que funciona: `http://localhost:8000/` debe responder `{"status":"ok",
 
 1. [Cómo levantar la API para probarla](#cómo-levantar-la-api-para-probarla)
 2. [Convenciones](#convenciones)
-3. [Resumen de endpoints](#resumen-de-endpoints)
-4. [Estado del servicio](#estado-del-servicio)
-5. [Dev-Blog: publicaciones](#dev-blog-publicaciones)
-6. [Páginas: sitios estáticos](#páginas-sitios-estáticos)
-7. [Landing Page](#landing-page)
-8. [Actividad y Estadísticas](#actividad-y-estadísticas)
-9. [Recorrido de prueba de principio a fin](#recorrido-de-prueba-de-principio-a-fin)
-10. [Modelo de datos](#modelo-de-datos)
-11. [Seguridad](#seguridad)
+3. [Autenticación](#autenticación)
+4. [Resumen de endpoints](#resumen-de-endpoints)
+5. [Estado del servicio](#estado-del-servicio)
+6. [Dev-Blog: publicaciones](#dev-blog-publicaciones)
+7. [Páginas: sitios estáticos](#páginas-sitios-estáticos)
+8. [Landing Page](#landing-page)
+9. [Actividad y Estadísticas](#actividad-y-estadísticas)
+10. [Recorrido de prueba de principio a fin](#recorrido-de-prueba-de-principio-a-fin)
+11. [Modelo de datos](#modelo-de-datos)
+12. [Seguridad](#seguridad)
 
 ## Convenciones
 
@@ -74,9 +75,12 @@ Comprueba que funciona: `http://localhost:8000/` debe responder `{"status":"ok",
 | --- | --- |
 | `200 OK` | Lectura, edición o eliminación correcta. |
 | `201 Created` | Recurso creado (`POST /api/posts`, `POST /api/sites`, `POST /api/activity`). |
-| `404 Not Found` | El identificador no existe. |
+| `401 Unauthorized` | Falta el token de administración o no es válido (ver [Autenticación](#autenticación)). |
+| `404 Not Found` | El identificador no existe, o es un borrador o un sitio archivado pedido sin token. |
 | `422 Unprocessable Entity` | El cuerpo no cumple el contrato (falta un campo, tipo incorrecto, valor fuera de rango) o rompe una regla de negocio (por ejemplo, una plantilla desconocida). |
+| `429 Too Many Requests` | Demasiadas visitas anónimas desde la misma conexión (`POST /api/activity`). |
 | `500 Internal Server Error` | Error inesperado, normalmente la base de datos no está disponible. |
+| `503 Service Unavailable` | Se envió un token, pero el servidor no tiene `ADMIN_TOKEN` configurada. |
 
 ### Formato de error
 
@@ -101,31 +105,66 @@ Los errores de validación de FastAPI devuelven `detail` como lista, indicando e
 }
 ```
 
+## Autenticación
+
+La API protege con un **token de administración** todo lo que escribe datos, los borradores, el listado de sitios y las estadísticas. Es un único token, pensado para un proyecto de una sola persona; no hay usuarios ni roles.
+
+- El servidor lo lee de la variable de entorno **`ADMIN_TOKEN`**. Nunca va en el repositorio ni en el frontend: en producción se configura en el panel de la plataforma.
+- El cliente lo envía en la cabecera `Authorization: Bearer <token>`. El CMS lo pide como contraseña al entrar a `/admin` y lo guarda solo en la sesión de esa pestaña del navegador.
+- **Sin token** en una ruta protegida, o con un token incorrecto en cualquier ruta: **401** con `WWW-Authenticate: Bearer`.
+
+```json
+{ "detail": "Esta operación requiere el token de administración." }
+```
+
+```json
+{ "detail": "El token de administración no es válido." }
+```
+
+- Si el servidor no tiene `ADMIN_TOKEN` configurada (solo posible en desarrollo), las rutas protegidas responden 401 y un token enviado responde **503**. Con `APP_ENV=production` el servidor no arranca sin un token de al menos 16 caracteres.
+
+En la documentación interactiva (`/docs`), el botón **Authorize** permite escribir el token una vez para probar las rutas protegidas, que aparecen con un candado.
+
+Con `curl`, guarda el token en una variable de la terminal y envíalo en la cabecera:
+
+```bash
+ADMIN_TOKEN='tu-token'
+curl -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8000/api/metrics
+```
+
 ## Resumen de endpoints
 
-19 endpoints, agrupados por módulo:
+20 endpoints, agrupados por módulo. **Token**: *sí* = exige el token de administración; *opcional* = funciona sin token, pero con token devuelve más (borradores o eventos de administración).
 
-| Método | Ruta | Descripción | Éxito |
-| --- | --- | --- | --- |
-| `GET` | `/` | Estado del servicio | 200 |
-| `GET` | `/api/posts` | Lista publicaciones (filtro opcional por estado) | 200 |
-| `GET` | `/api/posts/{post_id}` | Obtiene una publicación | 200 |
-| `POST` | `/api/posts` | Crea una publicación (borrador o publicada) | 201 |
-| `PUT` | `/api/posts/{post_id}` | Reemplaza una publicación | 200 |
-| `DELETE` | `/api/posts/{post_id}` | Elimina una publicación | 200 |
-| `GET` | `/api/sites/templates` | Catálogo de plantillas de sitio | 200 |
-| `GET` | `/api/sites` | Lista los sitios guardados | 200 |
-| `POST` | `/api/sites/preview` | Renderiza una vista previa sin guardar | 200 |
-| `POST` | `/api/sites` | Crea un sitio | 201 |
-| `PUT` | `/api/sites/{site_id}` | Reemplaza un sitio | 200 |
-| `DELETE` | `/api/sites/{site_id}` | Elimina un sitio | 200 |
-| `POST` | `/api/sites/{site_id}/generate-html` | Genera y guarda el HTML del sitio | 200 |
-| `GET` | `/api/sites/{site_id}/static-bundle` | Devuelve el paquete estático del sitio | 200 |
-| `GET` | `/api/sites/{site_id}/index.html` | Sirve el sitio como página HTML | 200 |
-| `GET` | `/api/landing` | Lee la configuración de la Landing | 200 |
-| `PUT` | `/api/landing` | Guarda la configuración de la Landing | 200 |
-| `POST` | `/api/activity` | Registra un evento de actividad | 201 |
-| `GET` | `/api/metrics` | Devuelve las estadísticas del CMS | 200 |
+| Método | Ruta | Descripción | Token | Éxito |
+| --- | --- | --- | --- | --- |
+| `GET` | `/` | Estado del servicio | no | 200 |
+| `GET` | `/api/auth/session` | Comprueba el token de administración | sí | 200 |
+| `GET` | `/api/posts` | Lista publicaciones (sin token, solo publicadas) | opcional | 200 |
+| `GET` | `/api/posts/{post_id}` | Obtiene una publicación (sin token, solo publicadas) | opcional | 200 |
+| `POST` | `/api/posts` | Crea una publicación (borrador o publicada) | sí | 201 |
+| `PUT` | `/api/posts/{post_id}` | Reemplaza una publicación | sí | 200 |
+| `DELETE` | `/api/posts/{post_id}` | Elimina una publicación | sí | 200 |
+| `GET` | `/api/sites/templates` | Catálogo de plantillas de sitio | no | 200 |
+| `GET` | `/api/sites` | Lista los sitios guardados | sí | 200 |
+| `POST` | `/api/sites/preview` | Renderiza una vista previa sin guardar | sí | 200 |
+| `POST` | `/api/sites` | Crea un sitio | sí | 201 |
+| `PUT` | `/api/sites/{site_id}` | Reemplaza un sitio | sí | 200 |
+| `DELETE` | `/api/sites/{site_id}` | Elimina un sitio | sí | 200 |
+| `POST` | `/api/sites/{site_id}/generate-html` | Genera y guarda el HTML del sitio | sí | 200 |
+| `GET` | `/api/sites/{site_id}/static-bundle` | Devuelve el paquete estático del sitio | sí | 200 |
+| `GET` | `/api/sites/{site_id}/index.html` | Sirve el sitio como página HTML pública (no los archivados) | no | 200 |
+| `GET` | `/api/landing` | Lee la configuración de la Landing | no | 200 |
+| `PUT` | `/api/landing` | Guarda la configuración de la Landing | sí | 200 |
+| `POST` | `/api/activity` | Registra un evento (sin token, solo visitas y con límite) | opcional | 201 |
+| `GET` | `/api/metrics` | Devuelve las estadísticas del CMS | sí | 200 |
+
+### `GET /api/auth/session`
+
+Comprueba un token sin hacer nada más. El CMS la usa al pedir la contraseña.
+
+- **200**: `{ "authenticated": true }`.
+- **401**: falta el token de administración o no es válido.
 
 ## Estado del servicio
 
@@ -181,9 +220,11 @@ Tipos de bloque que genera el editor a partir de `content`:
 
 Lista las publicaciones, de la más reciente a la más antigua.
 
+**Sin token solo devuelve publicaciones `published`**, aunque se pida `status=draft` (en ese caso, `[]`). Con el token de administración devuelve también los borradores; así funciona el panel del CMS.
+
 | Parámetro de consulta | Tipo | Descripción |
 | --- | --- | --- |
-| `status` | `draft` \| `published` | Opcional. Filtra por estado. Sin parámetro, o vacío, devuelve todas. Cualquier otro valor, **incluido `all`**, devuelve `[]` (no un error). |
+| `status` | `draft` \| `published` | Opcional. Filtra por estado. Sin parámetro, o vacío, devuelve todas las que puede ver quien pregunta. Cualquier otro valor, **incluido `all`**, devuelve `[]` (no un error). |
 
 > **Diferencia con `GET /api/sites`:** aquí `all` no es un valor especial. Para obtener todas las publicaciones, omite `status`.
 
@@ -213,17 +254,21 @@ curl "http://localhost:8000/api/posts?status=published"
 
 ### `GET /api/posts/{post_id}`
 
-Devuelve una publicación por su `id`, en cualquier estado.
+Devuelve una publicación por su `id`. Con token, en cualquier estado; **sin token, un borrador responde 404** como si no existiera.
 
 - **200**: objeto `Post`.
+- **401**: se envió un token que no es válido.
 - **404**: `{ "detail": "Publicacion no encontrada" }`.
 
 ### `POST /api/posts`
+
+> Requiere el token de administración; sin él responde **401** (ver [Autenticación](#autenticación)).
 
 Crea una publicación. Para guardar un borrador, envía `"status": "draft"`.
 
 ```bash
 curl -X POST http://localhost:8000/api/posts \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
         "title": "Borrador de prueba",
@@ -235,21 +280,28 @@ curl -X POST http://localhost:8000/api/posts \
 ```
 
 - **201**: el objeto `Post` creado, con `id` y `created_at`.
+- **401**: falta el token de administración o no es válido.
 - **422**: falta `title`, `excerpt` o `content`, o `status` no es `draft`/`published`.
 
 ### `PUT /api/posts/{post_id}`
 
+> Requiere el token de administración; sin él responde **401** (ver [Autenticación](#autenticación)).
+
 Reemplaza el contenido de una publicación (mismo cuerpo que `POST`). Sirve también para cambiar el estado: enviar `"status": "published"` publica un borrador y `"status": "draft"` lo retira de `/blog`. `id` y `created_at` no cambian.
 
 - **200**: el objeto `Post` actualizado.
+- **401**: falta el token de administración o no es válido.
 - **404**: la publicación no existe.
 - **422**: cuerpo inválido.
 
 ### `DELETE /api/posts/{post_id}`
 
+> Requiere el token de administración; sin él responde **401** (ver [Autenticación](#autenticación)).
+
 Elimina una publicación.
 
 - **200**: `{ "message": "Publicacion #12 eliminada correctamente" }`.
+- **401**: falta el token de administración o no es válido.
 - **404**: la publicación no existe.
 
 ## Páginas: sitios estáticos
@@ -334,6 +386,8 @@ curl http://localhost:8000/api/sites/templates
 
 ### `GET /api/sites`
 
+> Requiere el token de administración; sin él responde **401** (ver [Autenticación](#autenticación)).
+
 Lista los sitios guardados.
 
 | Parámetro de consulta | Tipo | Descripción |
@@ -344,17 +398,20 @@ Los dos filtros de estado se comportan distinto:
 
 | Consulta | `GET /api/posts` | `GET /api/sites` |
 | --- | --- | --- |
-| Sin `status` o `status=` | todos | todos |
+| Sin `status` o `status=` | todos los que puede ver (sin token, solo publicadas) | todos |
 | `status=all` | `[]` | **todos** |
 | Valor existente (`draft`, `active`…) | filtra | filtra |
 | Valor desconocido o con otras mayúsculas | `[]` | `[]` |
 
 ### `POST /api/sites/preview`
 
+> Requiere el token de administración; sin él responde **401** (ver [Autenticación](#autenticación)).
+
 Renderiza el HTML de un sitio **sin guardarlo** y sin registrar actividad. Recibe el mismo cuerpo que `POST /api/sites`.
 
 ```bash
 curl -X POST http://localhost:8000/api/sites/preview \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{ "name": "Demo", "blog_key": "portfolio-projects", "theme_mode": "light" }'
 ```
@@ -363,14 +420,18 @@ curl -X POST http://localhost:8000/api/sites/preview \
 { "html": "<!DOCTYPE html><html lang=\"es\">…</html>" }
 ```
 
+- **401**: falta el token de administración o no es válido.
 - **422**: plantilla desconocida o `theme_settings` fuera de rango.
 
 ### `POST /api/sites`
+
+> Requiere el token de administración; sin él responde **401** (ver [Autenticación](#autenticación)).
 
 Crea un sitio y genera su HTML.
 
 ```bash
 curl -X POST http://localhost:8000/api/sites \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
         "name": "Lanzamiento app",
@@ -389,6 +450,8 @@ curl -X POST http://localhost:8000/api/sites \
 
 ### `PUT /api/sites/{site_id}`
 
+> Requiere el token de administración; sin él responde **401** (ver [Autenticación](#autenticación)).
+
 Reemplaza un sitio (mismo cuerpo que `POST`) y regenera su HTML.
 
 - **200**: el objeto `Site` actualizado.
@@ -397,10 +460,14 @@ Reemplaza un sitio (mismo cuerpo que `POST`) y regenera su HTML.
 
 ### `DELETE /api/sites/{site_id}`
 
+> Requiere el token de administración; sin él responde **401** (ver [Autenticación](#autenticación)).
+
 - **200**: `{ "message": "Plantilla #3 eliminada" }`.
 - **404**: el sitio no existe.
 
 ### `POST /api/sites/{site_id}/generate-html`
+
+> Requiere el token de administración; sin él responde **401** (ver [Autenticación](#autenticación)).
 
 Vuelve a generar el HTML del sitio guardado, lo almacena en `generated_html` y registra el evento `generate_static_site`. No lleva cuerpo.
 
@@ -408,6 +475,8 @@ Vuelve a generar el HTML del sitio guardado, lo almacena en `generated_html` y r
 - **404**: el sitio no existe.
 
 ### `GET /api/sites/{site_id}/static-bundle`
+
+> Requiere el token de administración; sin él responde **401** (ver [Autenticación](#autenticación)).
 
 Devuelve el paquete estático del sitio para exportarlo y registra el evento `build_static_bundle`.
 
@@ -426,9 +495,9 @@ Devuelve el paquete estático del sitio para exportarlo y registra el evento `bu
 
 ### `GET /api/sites/{site_id}/index.html`
 
-Sirve el sitio como página web (`Content-Type: text/html`), lista para abrir en el navegador o descargar. Registra una visita (`navigation_view`) en `/sites/{site_id}/index.html`.
+Sirve el sitio como página web (`Content-Type: text/html`), lista para abrir en el navegador o descargar. Es la página pública del sitio: **no necesita token**. Registra una visita (`navigation_view`) en `/sites/{site_id}/index.html`.
 
-- **404**: el sitio no existe (respuesta JSON con `detail`).
+- **404**: el sitio no existe o está archivado (`"status": "archived"`); respuesta JSON con `detail`.
 
 ## Landing Page
 
@@ -457,10 +526,13 @@ Claves de la configuración por defecto:
 
 ### `PUT /api/landing`
 
+> Requiere el token de administración; sin él responde **401** (ver [Autenticación](#autenticación)).
+
 Guarda la configuración completa. El objeto va dentro de la propiedad `config`.
 
 ```bash
 curl -X PUT http://localhost:8000/api/landing \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{ "config": { "heroTitle": "Hola, soy Aldo", "heroSubtitle": "Desarrollo web full-stack" } }'
 ```
@@ -474,14 +546,18 @@ curl -X PUT http://localhost:8000/api/landing \
 
 ### `POST /api/activity`
 
-Registra un evento. El frontend lo usa para contar visitas y acciones del CMS.
+Registra un evento. El frontend lo usa para contar visitas y acciones del CMS. Es la única escritura abierta, porque la usan las páginas públicas y los sitios generados para contar visitas; por eso tiene límites:
+
+- **Sin token** solo acepta `event_name: "navigation_view"`; cualquier otro evento (`create_post`, `update_post`…) responde **401**.
+- **Sin token**, cada conexión puede registrar como mucho **30 visitas por minuto**; después responde **429** con `Retry-After: 60`. El límite vive en la memoria del servidor y se reinicia al reiniciarlo.
+- Para todos: `event_name` hasta 120 caracteres, `target` hasta 255 y `meta` hasta 1024 bytes en JSON; si no, **422**.
 
 | Campo | Tipo | Por defecto | Descripción |
 | --- | --- | --- | --- |
 | `site_id` | entero o `null` | `null` | Sitio relacionado, si aplica. |
-| `event_name` | texto | `"navigation_view"` | Nombre del evento. |
-| `target` | texto | `"/"` | Ruta o recurso afectado. En las estadísticas, un `target` vacío o solo con espacios cuenta como `/`. |
-| `meta` | objeto | `{}` | Datos adicionales libres. |
+| `event_name` | texto (1–120) | `"navigation_view"` | Nombre del evento. Sin token, solo `navigation_view`. |
+| `target` | texto (hasta 255) | `"/"` | Ruta o recurso afectado. En las estadísticas, un `target` vacío o solo con espacios cuenta como `/`. |
+| `meta` | objeto | `{}` | Datos adicionales, como mucho 1024 bytes en JSON. |
 
 Eventos que envía el sistema actualmente: `navigation_view` (visitas a `/`, `/blog`, `/admin` y secciones del CMS), `create_post`, `update_post`, `update_landing`, `generate_static_site`, `build_static_bundle`.
 
@@ -494,8 +570,13 @@ curl -X POST http://localhost:8000/api/activity \
 ```
 
 - **201**: el evento registrado, con `id` y `created_at`.
+- **401**: evento distinto de `navigation_view` sin token, o token no válido.
+- **422**: algún campo supera su límite.
+- **429**: `{ "detail": "Demasiadas visitas registradas desde esta conexión. Inténtalo de nuevo en un minuto." }`.
 
 ### `GET /api/metrics`
+
+> Requiere el token de administración; sin él responde **401** (ver [Autenticación](#autenticación)).
 
 Devuelve los indicadores del panel de Estadísticas, calculados en cada petición. Si la base de datos falla, responde con error y no con ceros.
 
@@ -544,10 +625,17 @@ Esta secuencia comprueba que los endpoints del Dev-Blog encajan entre sí: un bo
 
 Los comandos son para **Git Bash** (incluido con Git), macOS o Linux. En PowerShell, `curl` es un alias de otro comando.
 
+**0. Guardar el token de administración en la terminal** (el mismo valor que `ADMIN_TOKEN` en `.env`):
+
+```bash
+ADMIN_TOKEN='tu-token'
+```
+
 **1. Crear un artículo como borrador.**
 
 ```bash
 curl -X POST http://localhost:8000/api/posts \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"title": "Prueba de recorrido", "status": "draft", "excerpt": "Resumen de prueba.", "content": "Texto de prueba."}'
 ```
@@ -564,12 +652,12 @@ ID=1   # sustituye 1 por el "id" que devolvió este paso
 curl "http://localhost:8000/api/posts?status=published"
 ```
 
-Responde **200**; el artículo no está en la lista (en una base nueva, `[]`).
+Responde **200**; el artículo no está en la lista (en una base nueva, `[]`). Tampoco se puede leer por su identificador sin token: `curl -i http://localhost:8000/api/posts/$ID` responde **404**.
 
-**3. Comprobar que SÍ aparece en el panel.**
+**3. Comprobar que SÍ aparece en el panel** (con token).
 
 ```bash
-curl http://localhost:8000/api/posts
+curl -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8000/api/posts
 ```
 
 Responde **200** con una lista que incluye el artículo con `"status": "draft"`.
@@ -578,6 +666,7 @@ Responde **200** con una lista que incluye el artículo con `"status": "draft"`.
 
 ```bash
 curl -X PUT http://localhost:8000/api/posts/$ID \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"title": "Prueba de recorrido", "status": "published", "excerpt": "Resumen de prueba.", "content": "Texto de prueba."}'
 ```
@@ -603,7 +692,7 @@ Responde **200** con el artículo publicado.
 **7. Eliminarlo y comprobar que ya no existe.**
 
 ```bash
-curl -X DELETE http://localhost:8000/api/posts/$ID
+curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" http://localhost:8000/api/posts/$ID
 curl -i http://localhost:8000/api/posts/$ID
 ```
 
@@ -622,6 +711,7 @@ Definido en [`database/schema.sql`](../database/schema.sql). Al arrancar, la API
 
 ## Seguridad
 
-- La API **no tiene autenticación**: está pensada para uso local y académico. No la expongas a Internet sin añadir autenticación y autorización, HTTPS y CORS restringido.
-- CORS se configura con `CORS_ORIGINS`. En desarrollo puede ser `*`; en cualquier despliegue deben indicarse los orígenes exactos.
+- Las escrituras, los borradores, el listado de sitios y las estadísticas exigen el token de administración (ver [Autenticación](#autenticación)). Es un único token compartido: si se filtra, cámbialo en `ADMIN_TOKEN` y reinicia el servidor. Exponer la API a Internet exige además HTTPS, que da la plataforma de despliegue.
+- `APP_ENV` indica el entorno: `development` (por defecto) o `production`. En producción el servidor **no arranca** si falta `ADMIN_TOKEN` (mínimo 16 caracteres), si falta `CORS_ORIGINS` o si contiene `*`.
+- CORS se configura con `CORS_ORIGINS` (orígenes exactos separados por coma). Si no se define en desarrollo, se permiten solo `http://localhost:3000` y `http://127.0.0.1:3000`; `*` solo se acepta en desarrollo.
 - Las credenciales de la base de datos viven solo en el archivo `.env` local, que no forma parte del repositorio.

@@ -18,21 +18,29 @@ class ListPosts:
     def __init__(self, repository: PostRepository):
         self._repository = repository
 
-    def execute(self, status: Optional[str] = None) -> List[Post]:
+    def execute(self, status: Optional[str] = None, include_drafts: bool = False) -> List[Post]:
+        """Lista publicaciones. Sin ``include_drafts`` (peticion anonima) solo ve las publicadas."""
         if not status:
-            return self._repository.list()
+            return self._repository.list(None if include_drafts else PostStatus.PUBLISHED)
         try:
-            return self._repository.list(PostStatus(status))
+            requested = PostStatus(status)
         except ValueError:
             return []
+        if requested is not PostStatus.PUBLISHED and not include_drafts:
+            return []
+        return self._repository.list(requested)
 
 
 class GetPost:
     def __init__(self, repository: PostRepository):
         self._repository = repository
 
-    def execute(self, post_id: int) -> Post:
-        return _get_or_raise(self._repository, post_id)
+    def execute(self, post_id: int, include_drafts: bool = False) -> Post:
+        """Un borrador pedido sin ``include_drafts`` responde como si no existiera."""
+        post = _get_or_raise(self._repository, post_id)
+        if not include_drafts and not post.is_published:
+            raise NotFoundError(POST_NOT_FOUND)
+        return post
 
 
 class CreatePost:

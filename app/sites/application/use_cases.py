@@ -112,8 +112,11 @@ class RenderSiteIndex:
         self._renderer = renderer
         self._activity = activity
 
-    def execute(self, site_id: int, api_base_url: str) -> str:
+    def execute(self, site_id: int, api_base_url: str, public_only: bool = False) -> str:
+        """Con ``public_only`` (pagina publica) un sitio archivado responde como si no existiera."""
         site = _get_or_raise(self._repository, site_id)
+        if public_only and not site.is_public:
+            raise NotFoundError(SITE_NOT_FOUND)
         get_template(site.template_key)
         html_doc = self._renderer.render(site, api_base_url)
         self._activity.record(site.id, "navigation_view", f"/sites/{site.id}/index.html")

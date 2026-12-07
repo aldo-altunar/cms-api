@@ -103,6 +103,15 @@ class SiteUseCaseTests(unittest.TestCase):
         with self.assertRaises(NotFoundError):
             RenderSiteIndex(self.repository, self.renderer, self.activity).execute(99, API)
 
+    def test_public_index_hides_archived_sites(self):
+        archived = self.repository.add(make_site("archivado", status="archived"))
+        use_case = RenderSiteIndex(self.repository, self.renderer, self.activity)
+        with self.assertRaises(NotFoundError):
+            use_case.execute(archived.id, API, public_only=True)
+        self.assertEqual(self.activity.events, [])
+        use_case.execute(1, API, public_only=True)
+        use_case.execute(archived.id, API)
+
 
 if __name__ == "__main__":
     unittest.main()
