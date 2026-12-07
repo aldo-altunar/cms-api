@@ -80,7 +80,7 @@ Comprueba que funciona: `http://localhost:8000/` debe responder `{"status":"ok",
 | `422 Unprocessable Entity` | El cuerpo no cumple el contrato (falta un campo, tipo incorrecto, valor fuera de rango) o rompe una regla de negocio (por ejemplo, una plantilla desconocida). |
 | `429 Too Many Requests` | Demasiadas visitas anónimas desde la misma conexión (`POST /api/activity`). |
 | `500 Internal Server Error` | Error inesperado, normalmente la base de datos no está disponible. |
-| `503 Service Unavailable` | Se envió un token, pero el servidor no tiene `ADMIN_TOKEN` configurada. |
+| `503 Service Unavailable` | La base de datos no responde (por ejemplo, un plan gratuito que está despertando; incluye `Retry-After: 10`), o se envió un token y el servidor no tiene `ADMIN_TOKEN` configurada. |
 
 ### Formato de error
 
@@ -550,6 +550,7 @@ Registra un evento. El frontend lo usa para contar visitas y acciones del CMS. E
 
 - **Sin token** solo acepta `event_name: "navigation_view"`; cualquier otro evento (`create_post`, `update_post`…) responde **401**.
 - **Sin token**, cada conexión puede registrar como mucho **30 visitas por minuto**; después responde **429** con `Retry-After: 60`. El límite vive en la memoria del servidor y se reinicia al reiniciarlo.
+- Detrás del proxy de una plataforma, la conexión se identifica con la cabecera que indique `TRUSTED_CLIENT_IP_HEADER` (su último valor); sin ella, todas las visitas comparten el límite del proxy.
 - Para todos: `event_name` hasta 120 caracteres, `target` hasta 255 y `meta` hasta 1024 bytes en JSON; si no, **422**.
 
 | Campo | Tipo | Por defecto | Descripción |
@@ -712,6 +713,8 @@ Definido en [`database/schema.sql`](../database/schema.sql). Al arrancar, la API
 ## Seguridad
 
 - Las escrituras, los borradores, el listado de sitios y las estadísticas exigen el token de administración (ver [Autenticación](#autenticación)). Es un único token compartido: si se filtra, cámbialo en `ADMIN_TOKEN` y reinicia el servidor. Exponer la API a Internet exige además HTTPS, que da la plataforma de despliegue.
-- `APP_ENV` indica el entorno: `development` (por defecto) o `production`. En producción el servidor **no arranca** si falta `ADMIN_TOKEN` (mínimo 16 caracteres), si falta `CORS_ORIGINS` o si contiene `*`.
+- `APP_ENV` indica el entorno: `development` (por defecto) o `production`. En producción el servidor **no arranca** si falta `ADMIN_TOKEN` (mínimo 16 caracteres), si falta `CORS_ORIGINS` o contiene `*`, o si `PUBLIC_API_URL` falta o no empieza por `https://`.
+- El HTML de los sitios generados lleva la URL de la API para registrar visitas. En producción es `PUBLIC_API_URL`; en desarrollo se deduce de cada petición.
+- Si la base de datos no responde al arrancar, el servidor arranca igual y lo registra; las peticiones que la necesiten responden **503** hasta que vuelva. Cada intento de conexión espera como mucho 10 segundos.
 - CORS se configura con `CORS_ORIGINS` (orígenes exactos separados por coma). Si no se define en desarrollo, se permiten solo `http://localhost:3000` y `http://127.0.0.1:3000`; `*` solo se acepta en desarrollo.
 - Las credenciales de la base de datos viven solo en el archivo `.env` local, que no forma parte del repositorio.

@@ -1,6 +1,6 @@
 import os
 from dataclasses import dataclass
-from typing import List, Mapping, Union
+from typing import List, Mapping, Optional, Union
 
 from dotenv import load_dotenv
 from sqlalchemy.engine import URL
@@ -60,13 +60,35 @@ def _admin_token(environ: Mapping[str, str], app_env: str) -> str:
     return token
 
 
+def _public_api_url(environ: Mapping[str, str], app_env: str) -> Optional[str]:
+    """URL publica de la API que se escribe en el HTML de los sitios generados.
+
+    En desarrollo se deduce de cada peticion (sirve tambien desde otra laptop de la red).
+    En produccion es obligatoria y https: detras del proxy de la plataforma la peticion
+    llega como http y el navegador bloquearia la llamada desde una pagina https.
+    """
+    url = environ.get("PUBLIC_API_URL", "").strip().rstrip("/") or None
+    if app_env == PRODUCTION and (not url or not url.startswith("https://")):
+        raise ConfigurationError("PUBLIC_API_URL es obligatoria en producción y debe empezar por https:// (con /api al final).")
+    return url
+
+
+def _client_ip_header(environ: Mapping[str, str]) -> Optional[str]:
+    return environ.get("TRUSTED_CLIENT_IP_HEADER", "").strip() or None
+
+
 @dataclass(frozen=True)
 class Settings:
     database_url: Union[str, URL]
     cors_origins: List[str]
-    public_api_url: str
+    public_api_url: Optional[str]
     app_env: str = "development"
     admin_token: str = ""
+    client_ip_header: Optional[str] = None
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env == PRODUCTION
 
 
 def load_settings(environ: Mapping[str, str]) -> Settings:
@@ -74,9 +96,10 @@ def load_settings(environ: Mapping[str, str]) -> Settings:
     return Settings(
         database_url=_database_url(),
         cors_origins=_cors_origins(environ, app_env),
-        public_api_url=environ.get("PUBLIC_API_URL", DEFAULT_PUBLIC_API_URL),
+        public_api_url=_public_api_url(environ, app_env),
         app_env=app_env,
         admin_token=_admin_token(environ, app_env),
+        client_ip_header=_client_ip_header(environ),
     )
 
 

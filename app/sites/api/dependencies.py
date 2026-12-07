@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.activity.api.dependencies import get_record_activity
 from app.activity.application.use_cases import RecordActivity
-from app.config import settings
+from app.config import DEFAULT_PUBLIC_API_URL, settings
 from app.shared.infrastructure.database import get_db
 from app.sites.application.use_cases import (
     BuildStaticBundle,
@@ -19,10 +19,13 @@ from app.sites.application.use_cases import (
 from app.sites.infrastructure.rendering.html_renderer import HtmlSiteRenderer
 from app.sites.infrastructure.sqlalchemy_site_repository import SqlAlchemySiteRepository
 
-_renderer = HtmlSiteRenderer(default_api_url=settings.public_api_url)
+_renderer = HtmlSiteRenderer(default_api_url=settings.public_api_url or DEFAULT_PUBLIC_API_URL)
 
 
 def get_api_base_url(request: Request) -> str:
+    """URL de la API que se escribe en el HTML generado: fija en produccion, deducida en desarrollo."""
+    if settings.is_production and settings.public_api_url:
+        return settings.public_api_url
     return f"{str(request.base_url).rstrip('/')}/api"
 
 

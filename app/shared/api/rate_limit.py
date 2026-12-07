@@ -1,9 +1,11 @@
 import time
 from collections import deque
 from threading import Lock
-from typing import Callable, Deque, Dict
+from typing import Callable, Deque, Dict, Optional
 
 from fastapi import Request
+
+from app.config import settings
 
 MAX_TRACKED_CLIENTS = 10_000
 
@@ -41,5 +43,21 @@ class SlidingWindowRateLimiter:
             del self._hits[key]
 
 
-def client_key(request: Request) -> str:
+def client_ip(request: Request, trusted_header: Optional[str]) -> str:
+    """IP del visitante para el limite de visitas.
+
+    Detras del proxy de una plataforma, ``request.client`` es el proxy y todas las visitas
+    compartirian un mismo limite. ``TRUSTED_CLIENT_IP_HEADER`` nombra la cabecera que la
+    plataforma escribe con la IP real; se toma su ultimo valor, que es el que anadio el
+    proxy (los anteriores los puede inventar el cliente).
+    """
+    if trusted_header:
+        value = request.headers.get(trusted_header, "")
+        candidates = [part.strip() for part in value.split(",") if part.strip()]
+        if candidates:
+            return candidates[-1]
     return request.client.host if request.client else "desconocido"
+
+
+def client_key(request: Request) -> str:
+    return client_ip(request, settings.client_ip_header)
