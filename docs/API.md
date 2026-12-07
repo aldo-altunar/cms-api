@@ -216,7 +216,7 @@ Tipos de bloque que genera el editor a partir de `content`:
 | `[video]: https://www.youtube.com/watch?v=…` | `{ "type": "video", "url": "https://www.youtube.com/watch?v=…" }` |
 | Cualquier otra línea con texto | `{ "type": "paragraph", "text": "…" }` |
 
-Las imágenes subidas como datos base64 pueden pesar como máximo **2 MB por archivo**; las imágenes enlazadas por URL no se almacenan en la base. Los videos deben ser enlaces HTTPS de YouTube (`youtube.com/watch?v=` o `youtu.be/`), no archivos subidos. Se valida tanto `content` como `blocks`; un valor que no cumpla estas reglas responde **422**.
+Las imágenes subidas como datos base64 pueden pesar como máximo **1 MB por archivo**; las imágenes enlazadas por URL no se almacenan en la base. Los videos deben ser enlaces HTTPS de YouTube (`youtube.com/watch?v=` o `youtu.be/`), no archivos subidos. Se valida tanto `content` como `blocks`; un valor que no cumpla estas reglas responde **422**.
 
 ### `GET /api/posts`
 
@@ -337,7 +337,7 @@ Los registros antiguos con `blog_key` vacío o igual a `static-site` se tratan c
 | `theme_mode` | texto | `"dark"` | `light` (sin distinguir mayúsculas) usa el tema claro; cualquier otro valor, el oscuro. |
 | `accent_color` | texto | `"#a3e635"` | Color de acento. Si no es un hexadecimal válido, se usa el de la plantilla (no da error). |
 | `theme_settings` | objeto | ver abajo | Ajustes visuales finos. |
-| `media_url` | texto | `""` | URL de imagen o video de portada; los archivos de imagen base64 admiten hasta 2 MB y los videos deben enlazar a YouTube. |
+| `media_url` | texto | `""` | URL de imagen o video de portada; los archivos de imagen base64 admiten hasta 1 MB y los videos deben enlazar a YouTube. |
 | `media_type` | texto | `"none"` | `none` = sin multimedia; `image` = imagen; `video` = enlace de YouTube. |
 | `sections` | lista de `SiteSectionItem` | `[]` | Tarjetas o secciones de la página. |
 | `custom_html` | texto | `""` | Campo heredado; no sustituye la estructura de la plantilla. |
