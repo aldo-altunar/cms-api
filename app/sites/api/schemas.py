@@ -2,9 +2,10 @@ from dataclasses import asdict
 from datetime import datetime
 from typing import Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.sites.domain.entities import Site, SiteSection
+from app.shared.domain.media_constraints import validate_site_media
 
 HEX_COLOR_PATTERN = r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
 
@@ -74,11 +75,17 @@ class SiteTemplateCatalogItem(BaseModel):
 
 
 class SiteTemplateCreate(SiteTemplateBase):
-    pass
+    @model_validator(mode="after")
+    def _validate_media(self) -> "SiteTemplateCreate":
+        validate_site_media(self.media_type, self.media_url)
+        return self
 
 
 class SiteTemplateUpdate(SiteTemplateBase):
-    pass
+    @model_validator(mode="after")
+    def _validate_media(self) -> "SiteTemplateUpdate":
+        validate_site_media(self.media_type, self.media_url)
+        return self
 
 
 def _section_item(section: SiteSection) -> SiteSectionItem:

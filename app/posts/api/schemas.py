@@ -1,9 +1,10 @@
 from datetime import datetime
 from typing import Any, Dict, List, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.posts.domain.entities import Post, PostStatus
+from app.shared.domain.media_constraints import validate_post_media
 
 
 class PostBase(BaseModel):
@@ -29,11 +30,18 @@ class PostBase(BaseModel):
         )
 
 
-class PostCreate(PostBase):
+class PostInput(PostBase):
+    @model_validator(mode="after")
+    def _validate_media(self) -> "PostInput":
+        validate_post_media(self.content, self.blocks)
+        return self
+
+
+class PostCreate(PostInput):
     pass
 
 
-class PostUpdate(PostBase):
+class PostUpdate(PostInput):
     pass
 
 

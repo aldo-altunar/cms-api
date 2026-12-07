@@ -3,6 +3,7 @@ import json
 from typing import Optional
 
 from app.config import DEFAULT_PUBLIC_API_URL
+from app.shared.domain.media_constraints import youtube_video_id
 from app.sites.domain.entities import Site, SiteSection
 from app.sites.domain.template_catalog import get_template
 from app.sites.infrastructure.rendering.html_safety import bounded_int, safe_hex_color, safe_href
@@ -15,7 +16,7 @@ def render_media_html(media_url: str, media_type: str) -> str:
     safe_url = html.escape(raw_url)
     if media_type == "video":
         if "youtube.com/watch?v=" in raw_url or "youtu.be/" in raw_url:
-            vid = raw_url.split("v=")[-1].split("&")[0] if "v=" in raw_url else raw_url.split("/")[-1].split("?")[0]
+            vid = youtube_video_id(raw_url)
             return f'<div class="media-box"><iframe src="https://www.youtube.com/embed/{html.escape(vid)}" title="Video del sitio" allowfullscreen></iframe></div>'
         return f'<div class="media-box"><video controls src="{safe_url}"></video></div>'
     return f'<div class="media-box"><img src="{safe_url}" alt="Multimedia del sitio estatico" /></div>'

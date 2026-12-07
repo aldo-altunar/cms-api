@@ -213,8 +213,10 @@ Tipos de bloque que genera el editor a partir de `content`:
 | `> Nota` | `{ "type": "callout", "text": "Nota" }` |
 | Bloque entre ```` ``` ```` | `{ "type": "code", "code": "…" }` |
 | `[imagen]: https://…` | `{ "type": "image", "url": "https://…" }` |
-| `[video]: https://…` | `{ "type": "video", "url": "https://…" }` |
+| `[video]: https://www.youtube.com/watch?v=…` | `{ "type": "video", "url": "https://www.youtube.com/watch?v=…" }` |
 | Cualquier otra línea con texto | `{ "type": "paragraph", "text": "…" }` |
+
+Las imágenes subidas como datos base64 pueden pesar como máximo **2 MB por archivo**; las imágenes enlazadas por URL no se almacenan en la base. Los videos deben ser enlaces HTTPS de YouTube (`youtube.com/watch?v=` o `youtu.be/`), no archivos subidos. Se valida tanto `content` como `blocks`; un valor que no cumpla estas reglas responde **422**.
 
 ### `GET /api/posts`
 
@@ -335,8 +337,8 @@ Los registros antiguos con `blog_key` vacío o igual a `static-site` se tratan c
 | `theme_mode` | texto | `"dark"` | `light` (sin distinguir mayúsculas) usa el tema claro; cualquier otro valor, el oscuro. |
 | `accent_color` | texto | `"#a3e635"` | Color de acento. Si no es un hexadecimal válido, se usa el de la plantilla (no da error). |
 | `theme_settings` | objeto | ver abajo | Ajustes visuales finos. |
-| `media_url` | texto | `""` | URL de imagen o video de portada. |
-| `media_type` | texto | `"none"` | `none` = sin multimedia; `video` = video; cualquier otro valor (p. ej. `image`) = imagen. |
+| `media_url` | texto | `""` | URL de imagen o video de portada; los archivos de imagen base64 admiten hasta 2 MB y los videos deben enlazar a YouTube. |
+| `media_type` | texto | `"none"` | `none` = sin multimedia; `image` = imagen; `video` = enlace de YouTube. |
 | `sections` | lista de `SiteSectionItem` | `[]` | Tarjetas o secciones de la página. |
 | `custom_html` | texto | `""` | Campo heredado; no sustituye la estructura de la plantilla. |
 | `generated_html` | texto | `""` | Solo en respuestas: último HTML generado. |
@@ -365,13 +367,13 @@ Los registros antiguos con `blog_key` vacío o igual a `static-site` se tratan c
 
 ### Reglas al generar el HTML
 
-El renderizador del servidor aplica estas reglas a la vista previa, a la página generada y al paquete exportado. Ninguna devuelve error: el valor se corrige al generar. (Los valores de `theme_settings`, en cambio, se validan antes y devuelven 422 si no cumplen sus reglas.)
+El renderizador del servidor aplica estas reglas a la vista previa, a la página generada y al paquete exportado. Los valores de `theme_settings` y la multimedia se validan antes de renderizar; si no cumplen sus reglas, la API responde 422. Los demás valores de la tabla se corrigen al generar.
 
 | Caso | Resultado |
 | --- | --- |
 | `blog_key` vacío o `static-site` | Se usa `product-landing`. |
 | `media_url` vacío o `media_type` = `none` | No se muestra multimedia. |
-| `media_type` = `video` con un enlace de YouTube (`youtube.com/watch?v=` o `youtu.be/`) | Se incrusta el reproductor de YouTube. |
+| `media_type` = `video` con un enlace HTTPS de YouTube (`youtube.com/watch?v=` o `youtu.be/`) | Se incrusta el reproductor de YouTube. |
 | `cta_url` con un esquema distinto de `http`, `https`, `mailto` o `tel`, o que empieza por `//` | Se sustituye por `#secciones`. |
 | `accent_color` no hexadecimal | Se usa el color de acento de la plantilla. |
 | Textos del sitio (títulos, secciones…) | Se escapan como texto: no pueden inyectar HTML. |
