@@ -17,7 +17,7 @@ DEFAULT_LANDING_CONFIG = {
         {
             "id": 2,
             "title": "Psicología Cognitiva & UX",
-            "body": "Diseño interfaces basadas en leyes de usabilidad (Ley de Fitts, memoria espacial y gratificación instantanea) para reducir la carga cognitiva del usuario final.",
+            "body": "Diseño interfaces basadas en leyes de usabilidad (Ley de Fitts, memoria espacial y gratificación instantánea) para reducir la carga cognitiva del usuario final.",
         },
     ],
     "stackEyebrow": "02 / STACK TÉCNICO",
@@ -26,7 +26,7 @@ DEFAULT_LANDING_CONFIG = {
         {
             "id": 1,
             "title": "Frontend & Diseño de Interfaces",
-            "body": "Maquetación semántica, diseno responsivo y prototipado de alta fidelidad.",
+            "body": "Maquetación semántica, diseño responsivo y prototipado de alta fidelidad.",
             "techs": ["Next.js", "React", "CSS3 Modular", "Figma"],
         },
         {

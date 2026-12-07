@@ -39,7 +39,7 @@ class TemplateCatalogTests(unittest.TestCase):
     def test_unknown_key_is_validation_error(self):
         with self.assertRaises(DomainValidationError) as ctx:
             get_template("nope")
-        self.assertEqual(str(ctx.exception), "Plantilla estatica desconocida: nope")
+        self.assertEqual(str(ctx.exception), "Plantilla estática desconocida: nope")
 
 
 class SiteUseCaseTests(unittest.TestCase):

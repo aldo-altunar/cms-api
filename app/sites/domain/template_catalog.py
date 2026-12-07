@@ -74,7 +74,7 @@ TEMPLATE_CATALOG = [
             "media_type": "none",
             "sections": [
                 {"tag": "Contexto", "title": "El punto de partida", "body": "Presenta los antecedentes y por qué importa este tema."},
-                {"tag": "Desarrollo", "title": "Ideas principales", "body": "Organiza aqui la información central de la historia."},
+                {"tag": "Desarrollo", "title": "Ideas principales", "body": "Organiza aquí la información central de la historia."},
                 {"tag": "Cierre", "title": "Qué sigue", "body": "Comparte conclusiones, recursos o próximos pasos."},
             ],
             "custom_html": "",
@@ -122,7 +122,7 @@ TEMPLATE_CATALOG = [
 
 class UnknownTemplateError(DomainValidationError):
     def __init__(self, template_key: str):
-        super().__init__(f"Plantilla estatica desconocida: {template_key}")
+        super().__init__(f"Plantilla estática desconocida: {template_key}")
         self.template_key = template_key
 
 
